@@ -1,0 +1,27 @@
+name: Bug report
+description: Report incorrect ELF metadata or generated scaffold behavior.
+title: "bug: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Do not upload binaries or data you do not have permission to share. Remove secrets and personal data from reproductions.
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction steps
+      description: Include the command and a minimal synthetic or redistributable ELF description.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and observed behavior
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: pwnlab and Python versions
+    validations:
+      required: true

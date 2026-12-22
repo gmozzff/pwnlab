@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pwnlab"
+version = "0.1.0"
+description = "Offline ELF triage and starter workspace generation for authorized CTF/lab work."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {file = "LICENSE"}
+authors = [{name = "gmozzff"}]
+keywords = ["ctf", "pwn", "elf", "reverse-engineering", "pwntools"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: Security",
+]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff==0.17.7"]
+
+[project.scripts]
+pwnlab = "pwnlab.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/gmozzff/pwnlab"
+Repository = "https://github.com/gmozzff/pwnlab"
+Issues = "https://github.com/gmozzff/pwnlab/issues"
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py39"
+line-length = 120
