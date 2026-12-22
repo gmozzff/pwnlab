@@ -5,8 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Sequence
 
 from . import __version__
 from .models import BinaryError, TriageResult
@@ -17,10 +17,9 @@ from .triage import triage
 def _text_report(result: TriageResult) -> str:
     info = result.info
     lines = [
-        "pwnlab %s :: %s-bit %s :: %s" % (__version__, info.bits, info.architecture, info.elf_type),
+        f"pwnlab {__version__} :: {info.bits}-bit {info.architecture} :: {info.elf_type}",
         "SHA-256: " + result.sha256,
-        "Entry: %s | NX: %s | RELRO: %s | Canary: %s"
-        % (hex(info.entry_point), info.nx, info.relro, info.stack_canary),
+        f"Entry: {hex(info.entry_point)} | NX: {info.nx} | RELRO: {info.relro} | Canary: {info.stack_canary}",
         "Interpreter: %s" % (info.interpreter or "not present"),
         "Needed libraries: %s" % (", ".join(info.needed_libraries) or "none found"),
         "libc candidates:",
@@ -88,8 +87,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 force=args.force,
             )
             print(_text_report(result))
-            print("\nCreated workspace: %s" % Path(args.output).expanduser().resolve())
+            print(f"\nCreated workspace: {Path(args.output).expanduser().resolve()}")
     except (OSError, BinaryError, ValueError) as exc:
-        print("pwnlab: error: %s" % exc, file=sys.stderr)
+        print(f"pwnlab: error: {exc}", file=sys.stderr)
         return 1
     return 0

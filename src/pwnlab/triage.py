@@ -13,7 +13,7 @@ def inspect_path(path: Path) -> tuple[bytes, BinaryInfo]:
     try:
         data = path.read_bytes()
     except OSError as exc:
-        raise BinaryError("Cannot read %s: %s" % (path, exc)) from exc
+        raise BinaryError(f"Cannot read {path}: {exc}") from exc
     return data, parse_binary(data)
 
 

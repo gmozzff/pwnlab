@@ -153,8 +153,8 @@ def parse_binary(data: bytes) -> BinaryInfo:
     elif elf_kind == ET_EXEC:
         kind = "EXEC"
     else:
-        kind = "other (%d)" % elf_kind
-    arch = MACHINES.get(machine, "machine-%d" % machine)
+        kind = f"other ({elf_kind})"
+    arch = MACHINES.get(machine, f"machine-{machine}")
     canary = "symbol string detected" if b"__stack_chk_fail" in data or b"__stack_chk_guard" in data else "not detected"
     return BinaryInfo(
         architecture=arch,
