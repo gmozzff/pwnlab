@@ -107,3 +107,11 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup and review expectations. Keep p
 ## License
 
 Released under the [MIT License](LICENSE).
+
+## Local Verification
+
+Run the unit test suite with the Python standard library only:
+
+```bash
+PYTHONPATH=src python -m unittest discover -s tests -v
+```
