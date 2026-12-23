@@ -102,6 +102,43 @@ class TestELFParser(unittest.TestCase):
             self.assertIn(info.bits, (32, 64))
 
 
+    def test_build_id_runpath_and_glibc_banner(self) -> None:
+        payload = bytearray(512)
+        strings = b"\0libc.so.6\0$ORIGIN/lib:/opt/pwn\0/usr/local/lib\0"
+        payload[64 : 64 + len(strings)] = strings
+        dynamic_entries = (
+            (1, 1),
+            (5, 0x400000 + 64),
+            (10, len(strings)),
+            (15, 11),
+            (29, 32),
+            (0, 0),
+        )
+        for index, entry in enumerate(dynamic_entries):
+            struct.pack_into("<qQ", payload, 128 + index * 16, *entry)
+        build_id_bytes = bytes.fromhex("deadbeef0123456789abcdef")
+        note = struct.pack("<III", 4, len(build_id_bytes), 3) + b"GNU\0" + build_id_bytes
+        payload[256 : 256 + len(note)] = note
+        banner = b"GNU C Library (Ubuntu GLIBC 2.39-0ubuntu8) stable release version 2.39.\0"
+        payload[320 : 320 + len(banner)] = banner
+
+        segment_offset = 64 + 3 * 56
+        ident = b"\x7fELF" + bytes((2, 1, 1)) + (b"\0" * 9)
+        header = struct.pack(
+            "<16sHHIQQQIHHHHHH", ident, 3, 62, 1, 0x400000, 64, 0, 0, 64, 56, 3, 0, 0, 0
+        )
+        programs = (
+            (1, 5, segment_offset, 0x400000, 0, len(payload), len(payload), 0x1000),
+            (2, 6, segment_offset + 128, 0x400000 + 128, 0, 96, 96, 8),
+            (4, 4, segment_offset + 256, 0x400000 + 256, 0, len(note), len(note), 4),
+        )
+        raw = header + b"".join(struct.pack("<IIQQQQQQ", *p) for p in programs) + payload
+        info = parse_binary(raw)
+        self.assertEqual(info.build_id, "deadbeef0123456789abcdef")
+        self.assertEqual(info.rpath, ("$ORIGIN/lib", "/opt/pwn"))
+        self.assertEqual(info.runpath, ("/usr/local/lib",))
+        self.assertIn("release version 2.39", info.glibc_banner or "")
+
 class TestCLI(unittest.TestCase):
     def test_triage_json_cli(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
@@ -208,6 +245,18 @@ class TestCLI(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertEqual(json.loads(result.stdout)["binary"]["architecture"], "x86_64")
 
+
+    def test_triage_markdown_cli(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "challenge"
+            binary.write_bytes(_elf64_fixture())
+            stdout = io.StringIO()
+            with redirect_stdout(stdout):
+                self.assertEqual(main(["triage", str(binary), "--format", "markdown"]), 0)
+            rendered = stdout.getvalue()
+            self.assertIn("# pwnlab", rendered)
+            self.assertIn("| Architecture |", rendered)
+            self.assertIn("`libc.so.6`", rendered)
 
 if __name__ == "__main__":
     unittest.main()

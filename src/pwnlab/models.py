@@ -22,11 +22,17 @@ class BinaryInfo:
     relro: str
     stack_canary: str
     needed_libraries: tuple[str, ...]
+    build_id: str | None = None
+    rpath: tuple[str, ...] = ()
+    runpath: tuple[str, ...] = ()
+    glibc_banner: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         result = asdict(self)
         result["entry_point"] = hex(self.entry_point)
         result["needed_libraries"] = list(self.needed_libraries)
+        result["rpath"] = list(self.rpath)
+        result["runpath"] = list(self.runpath)
         return result
 
 

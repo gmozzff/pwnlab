@@ -22,8 +22,16 @@ def _text_report(result: TriageResult) -> str:
         f"Entry: {hex(info.entry_point)} | NX: {info.nx} | RELRO: {info.relro} | Canary: {info.stack_canary}",
         "Interpreter: %s" % (info.interpreter or "not present"),
         "Needed libraries: %s" % (", ".join(info.needed_libraries) or "none found"),
-        "libc candidates:",
     ]
+    if info.build_id:
+        lines.append("Build-ID: " + info.build_id)
+    if info.rpath:
+        lines.append("RPATH: " + ":".join(info.rpath))
+    if info.runpath:
+        lines.append("RUNPATH: " + ":".join(info.runpath))
+    if info.glibc_banner:
+        lines.append("glibc banner: " + info.glibc_banner)
+    lines.append("libc candidates:")
     lines.extend("  " + path for path in result.libc_candidates)
     if not result.libc_candidates:
         lines.append("  none found nearby")
@@ -32,6 +40,37 @@ def _text_report(result: TriageResult) -> str:
     if not result.loader_candidates:
         lines.append("  none found nearby")
     lines.append("Note: stack-canary detection is a symbol-string heuristic; absence is inconclusive.")
+    return "\n".join(lines)
+
+
+def _markdown_report(result: TriageResult) -> str:
+    info = result.info
+    lines = [
+        f"# pwnlab {__version__} Triage Report",
+        "",
+        "| Property | Value |",
+        "| --- | --- |",
+        f"| Architecture | `{info.bits}-bit {info.architecture}` ({info.byte_order}) |",
+        f"| ELF Type | `{info.elf_type}` |",
+        f"| Entry Point | `{hex(info.entry_point)}` |",
+        f"| SHA-256 | `{result.sha256}` |",
+        f"| NX | `{info.nx}` |",
+        f"| RELRO | `{info.relro}` |",
+        f"| Stack Canary | `{info.stack_canary}` |",
+        f"| Interpreter | `{info.interpreter or 'not present'}` |",
+        f"| Needed Libraries | `{', '.join(info.needed_libraries) or 'none found'}` |",
+    ]
+    if info.build_id:
+        lines.append(f"| GNU Build-ID | `{info.build_id}` |")
+    if info.rpath:
+        lines.append(f"| RPATH | `{':'.join(info.rpath)}` |")
+    if info.runpath:
+        lines.append(f"| RUNPATH | `{':'.join(info.runpath)}` |")
+    if info.glibc_banner:
+        lines.append(f"| glibc Banner | `{info.glibc_banner}` |")
+    lines.extend(["", "## Nearby Runtime Candidates", ""])
+    lines.append(f"- **libc**: {', '.join(f'`{p}`' for p in result.libc_candidates) or 'none found nearby'}")
+    lines.append(f"- **loader**: {', '.join(f'`{p}`' for p in result.loader_candidates) or 'none found nearby'}")
     return "\n".join(lines)
 
 
@@ -44,7 +83,7 @@ def build_parser() -> argparse.ArgumentParser:
     commands = parser.add_subparsers(dest="command", required=True)
     inspect = commands.add_parser("triage", help="Inspect ELF metadata and nearby libc/loader candidates.")
     inspect.add_argument("binary", help="Path to an ELF binary or shared library.")
-    inspect.add_argument("--format", choices=("text", "json"), default="text")
+    inspect.add_argument("--format", choices=("text", "json", "markdown"), default="text")
 
     init = commands.add_parser("init", help="Generate solve.py, Dockerfile, manifest, and a local binary copy.")
     init.add_argument("binary", help="Path to the authorized CTF/lab ELF binary.")
@@ -73,7 +112,12 @@ def main(argv: Sequence[str] | None = None) -> int:
     try:
         if args.command == "triage":
             result = triage(Path(args.binary))
-            output = json.dumps(result.to_dict(), indent=2) if args.format == "json" else _text_report(result)
+            if args.format == "json":
+                output = json.dumps(result.to_dict(), indent=2)
+            elif args.format == "markdown":
+                output = _markdown_report(result)
+            else:
+                output = _text_report(result)
             print(output)
         else:
             result = create_scaffold(
