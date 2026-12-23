@@ -10,7 +10,7 @@ from pathlib import Path
 
 from . import __version__
 from .models import BinaryError, TriageResult
-from .scaffold import create_scaffold
+from .scaffold import DEFAULT_BASE_IMAGE, DEFAULT_GDB_SCRIPT, create_scaffold
 from .triage import triage
 
 
@@ -93,6 +93,8 @@ def build_parser() -> argparse.ArgumentParser:
     init.add_argument("--port", type=int, help="Remote template port; required with --mode remote (1-65535).")
     init.add_argument("--libc", help="Exact libc ELF to copy into the generated workspace.")
     init.add_argument("--ld", help="Matching dynamic loader ELF to copy into the workspace.")
+    init.add_argument("--base-image", default=DEFAULT_BASE_IMAGE, help="Docker base image (default: ubuntu:24.04).")
+    init.add_argument("--gdb-script", default=DEFAULT_GDB_SCRIPT, help="GDB commands embedded in solve.py.")
     init.add_argument("--force", action="store_true", help="Replace existing generated files in the output directory.")
     return parser
 
@@ -129,6 +131,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 libc=Path(args.libc) if args.libc else None,
                 loader=Path(args.ld) if args.ld else None,
                 force=args.force,
+                base_image=args.base_image,
+                gdb_script=args.gdb_script,
             )
             print(_text_report(result))
             print(f"\nCreated workspace: {Path(args.output).expanduser().resolve()}")

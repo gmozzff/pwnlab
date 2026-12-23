@@ -258,5 +258,44 @@ class TestCLI(unittest.TestCase):
             self.assertIn("| Architecture |", rendered)
             self.assertIn("`libc.so.6`", rendered)
 
+    def test_custom_base_image_gdb_script_and_pinned_solver(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            binary = Path(tmp) / "challenge.elf"
+            libc = Path(tmp) / "libc.so.6"
+            loader = Path(tmp) / "ld.so"
+            output = Path(tmp) / "workspace"
+            fixture = _elf64_fixture()
+            binary.write_bytes(fixture)
+            libc.write_bytes(fixture)
+            loader.write_bytes(fixture)
+            self.assertEqual(
+                main(
+                    [
+                        "init",
+                        str(binary),
+                        "-o",
+                        str(output),
+                        "--libc",
+                        str(libc),
+                        "--ld",
+                        str(loader),
+                        "--base-image",
+                        "ubuntu:22.04",
+                        "--gdb-script",
+                        "b *main+4\nc",
+                    ]
+                ),
+                0,
+            )
+            solve = (output / "solve.py").read_text(encoding="utf-8")
+            compile(solve, str(output / "solve.py"), "exec")
+            self.assertIn('LIBC = ELF("./libc.so.6", checksec=False)', solve)
+            self.assertIn('CMD = ["./ld.so", "--library-path", ".", BINARY]', solve)
+            self.assertIn("b *main+4", solve)
+            dockerfile = (output / "Dockerfile").read_text(encoding="utf-8")
+            self.assertIn("FROM ubuntu:22.04", dockerfile)
+            manifest = json.loads((output / "pwnlab.json").read_text(encoding="utf-8"))
+            self.assertEqual(manifest["docker_base_image"], "ubuntu:22.04")
+
 if __name__ == "__main__":
     unittest.main()
