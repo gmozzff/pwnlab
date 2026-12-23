@@ -1,12 +1,11 @@
 # Changelog
 
-All notable changes to this project are documented here.
+## v0.2.0 (2026-12-23)
 
-## [0.1.0] - 2026-12-22
+- Added PT_NOTE GNU Build-ID extraction, DT_RPATH/DT_RUNPATH parsing, and offline glibc release banner detection.
+- Added --format markdown output to pwnlab triage.
+- Added --base-image and --gdb-script options to pwnlab init and wired pinned libc.so.6/ld.so into generated solve.py.
 
-### Added
+## v0.1.0
 
-- Bounds-checked ELF32/ELF64 metadata triage with interpreter, dependencies, NX, and RELRO reporting.
-- Nearby libc and dynamic-loader candidate discovery without running the challenge.
-- LOCAL/GDB/REMOTE pwntools starter and Dockerfile generation with optional exact libc/loader copies.
-- Synthetic ELF, malformed input, and CLI integration tests.
+- Initial release.
